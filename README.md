@@ -35,3 +35,5 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
 make test PYTHON=.venv/bin/python
 ```
+
+A separate RAM-resident shell is available for controlled hardware bring-up. See [RAM bring-up](docs/RAM_BRINGUP.md) for the build, test and non-flashing procedure. Physical testing remains pending.
