@@ -23,3 +23,15 @@ The original firmware has been backed up and verified privately. No replacement 
 - [Olimex hardware repository](https://github.com/OLIMEX/Neo6502)
 
 Neo/OS is an independent project and is not affiliated with Olimex. Respect upstream licenses and attribution; do not include private firmware backups in this repository.
+
+## Native kernel prototype
+
+The first W65C02 reset-image prototype builds with 64tass and runs in a host-side CPU emulator. It includes a boot banner, keyboard polling, help/version/clear commands, and bounded mailbox error handling. This is not an installable firmware image.
+
+See [bring-up notes](docs/BOOT_ABI.md) and [companion OS scope](docs/COMPANION_SCOPE.md).
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+make test PYTHON=.venv/bin/python
+```
