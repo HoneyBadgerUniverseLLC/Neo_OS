@@ -5,3 +5,5 @@ An experimental native operating system for the Olimex Neo6502pc, targeting the 
 [Boot ABI](docs/BOOT_ABI.md) | [RAM bring-up](docs/RAM_BRINGUP.md) | [Scope](docs/COMPANION_SCOPE.md)
 
 Not an installable firmware release.
+
+[HB PILOT and TesseraGrid RAM application bundle](docs/UNIVERSAL_APPS.md) — emulator-tested development candidate.

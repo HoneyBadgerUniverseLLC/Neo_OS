@@ -60,7 +60,45 @@ not_quit:
     beq directory
     cmp #$49
     beq info
+.if WITH_APPS
+    cmp #$50
+    beq pilot_app
+    cmp #$54
+    beq tessera_app
+.endif
     bra poll_key
+.if WITH_APPS
+pilot_app:
+    ldx #0
+    bra launch_app
+tessera_app:
+    ldx #1
+launch_app:
+    phx
+    ldy #0
+save_zp:
+    lda $20,y
+    pha
+    iny
+    cpy #10
+    bne save_zp
+    cpx #0
+    bne launch_tessera
+    jsr $9000
+    bra restore_zp
+launch_tessera:
+    jsr $b000
+restore_zp:
+    cld
+    ldy #9
+restore_loop:
+    pla
+    sta $20,y
+    dey
+    bpl restore_loop
+    plx
+    jmp prompt
+.endif
 help:
     lda #<help_text
     ldx #>help_text
@@ -225,6 +263,9 @@ banner: .byte 78,101,111,47,79,83,32,48,46,49,45,100,101,118
 prompt_text: .byte 78,69,79,62,32
     .byte 0
 help_text: .byte 72,32,72,69,76,80,32,32,67,32,67,76,83,32,32,68,32,68,73,82,32,32,73,32,73,78,70,79,32,32,81,32,81,85,73,84
+.if WITH_APPS
+    .byte 32,32,80,32,80,73,76,79,84,32,32,84,32,84,69,83,83,69,82,65
+.endif
     .byte 13,10,0
 info_text: .byte 70,87,32,40,72,69,88,41,58,32
     .byte 0
