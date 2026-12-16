@@ -7,3 +7,7 @@ An experimental native operating system for the Olimex Neo6502pc, targeting the 
 Not an installable firmware release.
 
 [HB PILOT and TesseraGrid RAM application bundle](docs/UNIVERSAL_APPS.md) — emulator-tested development candidate.
+
+## License
+
+Original Neo/OS kernel, shell and project code are licensed under [GPLv3](LICENSE). Independently authored TesseraGrid application source remains MIT; HB PILOT, the console adapter and earlier grants retain their documented terms. See [application notices](apps/NOTICE.md). Third-party components are not relicensed by this notice.
