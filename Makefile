@@ -8,7 +8,7 @@ build/kernel.bin: kernel/boot.asm
 build/NEOOS.BIN: kernel/session.asm
 	mkdir -p build
 	$(ASM) -c -a -b -D WITH_APPS=0 -o $@ -L build/session.lst $<
-build/session-apps.bin: kernel/session.asm
+build/session-apps.bin: kernel/session.asm kernel/workstation.inc
 	mkdir -p build
 	$(ASM) -c -a -B -b -D WITH_APPS=1 -o $@ $<
 build/pilot.bin: apps/pilot.asm apps/console.inc

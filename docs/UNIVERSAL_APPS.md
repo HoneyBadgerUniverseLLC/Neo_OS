@@ -1,6 +1,6 @@
 # Neo/OS universal applications
 
-The experimental RAM session now has two bundled native 65C02 apps.
+The experimental RAM workstation now has two bundled native 65C02 apps plus shell utilities (see the user guide).
 P launches HB PILOT; T launches TesseraGrid. Each returns to NEO> on
 exit; Q or Escape at NEO> returns to the BASIC caller.
 

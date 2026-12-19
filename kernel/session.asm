@@ -12,16 +12,27 @@ entry:
     phy
     cld
     stz status
+.if WITH_APPS
+    stz note_count
+.endif
     ldy #0
 welcome:
     lda banner,y
-    beq prompt
+    beq show_start
     jsr putchar
     bcc welcome_next
     jmp failed
 welcome_next:
     iny
     bra welcome
+show_start:
+.if WITH_APPS
+    lda #<help_text
+    ldx #>help_text
+    jsr puts
+    bcc prompt
+    jmp failed
+.endif
 prompt:
     ldy #0
     lda #<prompt_text
@@ -61,6 +72,16 @@ not_quit:
     cmp #$49
     beq info
 .if WITH_APPS
+    cmp #$46
+    beq files_app
+    cmp #$41
+    beq calc_app
+    cmp #$4e
+    beq notes_app
+    cmp #$58
+    beq diagnostics_app
+    cmp #$4d
+    beq monitor_app
     cmp #$50
     beq pilot_app
     cmp #$54
@@ -258,13 +279,18 @@ wait_end:
     plx
     rts
 
-banner: .byte 78,101,111,47,79,83,32,48,46,49,45,100,101,118
+banner:
+.if WITH_APPS
+    .byte 78,101,111,47,79,83,32,48,46,50,45,100,101,118
+.else
+    .byte 78,101,111,47,79,83,32,48,46,49,45,100,101,118
+.endif
     .byte 13,10,0
 prompt_text: .byte 78,69,79,62,32
     .byte 0
 help_text: .byte 72,32,72,69,76,80,32,32,67,32,67,76,83,32,32,68,32,68,73,82,32,32,73,32,73,78,70,79,32,32,81,32,81,85,73,84
 .if WITH_APPS
-    .byte 32,32,80,32,80,73,76,79,84,32,32,84,32,84,69,83,83,69,82,65
+    .byte 13, 10, 80, 32, 80, 73, 76, 79, 84, 32, 32, 84, 32, 84, 69, 83, 83, 69, 82, 65, 71, 82, 73, 68, 32, 32, 70, 32, 70, 73, 76, 69, 83, 13, 10, 65, 32, 67, 65, 76, 67, 85, 76, 65, 84, 79, 82, 32, 32, 78, 32, 78, 79, 84, 69, 83, 32, 32, 88, 32, 68, 73, 65, 71, 78, 79, 83, 84, 73, 67, 83, 13, 10, 77, 32, 77, 69, 77, 79, 82, 89
 .endif
     .byte 13,10,0
 info_text: .byte 70,87,32,40,72,69,88,41,58,32
@@ -273,3 +299,6 @@ error_text: .byte 83,101,114,118,105,99,101,32,117,110,97,118,97,105,108,97,98,1
     .byte 13,10,0
 version: .byte 0,0,0
 status: .byte 0
+.if WITH_APPS
+.include "workstation.inc"
+.endif

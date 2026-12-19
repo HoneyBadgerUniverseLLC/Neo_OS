@@ -8,7 +8,7 @@ An experimental native operating system for the Olimex Neo6502pc, targeting the 
 
 Not an installable firmware release.
 
-[HB PILOT and TesseraGrid RAM application bundle](docs/UNIVERSAL_APPS.md) — emulator-tested development candidate.
+[Neo/OS 0.2 workstation](docs/USER_GUIDE.md) — native launcher, read-only USB file tools, hexadecimal calculator, RAM notes, memory monitor, system diagnostics, HB PILOT and graphical TesseraGrid. The latest development candidate is emulator-tested; the earlier graphical build was observed on hardware.
 
 ## License
 

@@ -11,7 +11,11 @@
 
 ## 0.2 — System services
 
-Console, keyboard, storage abstraction, filesystem operations, error handling, memory allocation, a shell and a native program loader. Test with disposable images and synthetic data.
+Console and keyboard, launcher, read-only storage browsing, file metadata
+and bounded preview, hexadecimal calculator, RAM notes, memory monitor
+and basic diagnostics now implemented in the 0.2 RAM candidate.
+Physical tests, write-safe storage, allocation and a native program loader
+remain next milestones. Test with disposable images and synthetic data.
 
 ## 0.3 — Interactive environment
 

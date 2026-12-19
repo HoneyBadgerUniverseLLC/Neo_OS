@@ -48,7 +48,18 @@ $FC00 as available while BASIC holds allocations.
 
 The minimal build emits NEOOS.BIN; NEOAPPS.BIN combines the shell at
 $8000, PILOT at $9000 and TesseraGrid at $B000 with checked slot bounds.
-No filesystem writes or persistent loading service are implemented.
+The 0.2 extended shell implements a bounded read-only USB file browser:
+group 3 functions 1, 4, 5, 8, 15 and 16; channel 7 is used only after
+successful read-only open and never closed after a failed open. File
+reads request at most 128 bytes into a private buffer; lengths are
+validated and errors suppress preview. The implementation follows
+the Morpheus v1.0.0 group3_fileio.inc and filesystem.h API definitions.
+No persistent writes or external native program loader are implemented.
+Diagnostics use system timer (1,1) and screen size (2,9); the scratch RAM
+test touches only 32 dedicated bytes. Memory monitor reads only
+16-byte blocks contained in $8000-$BFFF, reserved by BASIC CLEAR $8000.
+The shell uses 3,752 bytes of its 4,096-byte slot, including buffers.
+The full bundle is 15,213 bytes ($8000-$BB6C inclusive).
 Applications preserve caller registers, stack and zero page according
 to the documented contract. PILOT's portable 24-line dialect includes
 arithmetic, short strings, subroutines and bounded runs; TesseraGrid

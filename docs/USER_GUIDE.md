@@ -57,12 +57,37 @@ are hexadecimal. Press V to switch between graphical and console views. The 16x1
 several times and compare wrapped and fixed edges. All state is in RAM;
 nothing is saved when you go back to BASIC or power off.
 
+## Workstation utilities (0.2 development candidate)
+
+The extended build shows its launcher at startup. Press a single letter:
+
+| Key | Utility | How to use |
+| --- | --- | --- |
+| F | Files | D lists files, J changes directory (use .. to go up), S displays file size and attributes in hex, V previews up to 128 bytes of a file, Q returns. |
+| A | Hex calculator | Type an expression such as FF+10 or ABCD&FF, then Enter. Operands are 1-4 hex digits without spaces; +, -, *, &, vertical bar and ^ are supported. Results wrap at 16 bits. Blank Enter or Escape exits. |
+| N | Notes | A adds a line, L lists notes, D drops the last line, Q returns. Up to 16 lines of 48 characters, retained while the shell session runs. |
+| M | Memory monitor | Enter four hex digits from 8000 through BFF0, for example 9000. Displays the next 16 bytes read-only; blank Enter exits. |
+| X | Diagnostics | Displays timer ticks and console dimensions in hex and tests a dedicated 32-byte RAM scratch region. |
+| P | HB PILOT | Native programming environment. |
+| T | TesseraGrid | Native graphics, rules, editing, single-step and P Run/Pause. |
+
+Text entry accepts printable ASCII and Backspace; Escape cancels a prompt.
+Lines longer than 48 characters are rejected, not silently used as paths.
+File previews sanitize nonprintable data other than CR/LF; they are not
+full-screen editors. Files are never created, overwritten or deleted.
+Changing directory changes the firmware's current working directory;
+use J with an appropriate path to return. Start from a fresh BASIC session
+with no files already open. Notes are not saved to USB.
+
+The 0.2 development build is tested against a model, including channel
+collision, read/close failure, missing/empty/oversize files, random
+calculator cases and memory bounds. Physical qualification is pending.
+
 ## What Neo/OS is useful for today
 
 Investigating 6502 assembly, how a mailbox separates CPU and peripheral
 services, and experimenting with a small language and cellular automata.
-General-purpose file editing, standalone RP2040
-firmware and production installation are not available.
+Persistent file editing, standalone RP2040 firmware and production installation are not available.
 
 If the payload will not load, check that BASIC reserved the RAM region,
 the filename and device are correct, and the installed firmware's API

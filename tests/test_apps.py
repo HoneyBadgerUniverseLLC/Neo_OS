@@ -43,6 +43,13 @@ class Bus:
         self.graphics_fail=False
         self.frames=[]
         self.cursor_visible=True
+        self.files={"HELLO.TXT":b"Hello Neo!\r\n\x00\xff", "EMPTY.TXT":b"", "LARGE.TXT":b"A"*256}
+        self.cwd="/"
+        self.handle=None
+        self.fail_read=False
+        self.bad_count=False
+        self.fail_close=False
+        self.fail_timer=False
     def __getitem__(self,a): return self.mem[a]
     def __setitem__(self,a,v):
         self.mem[a]=v
@@ -55,6 +62,47 @@ class Bus:
             self.frames.append((bytes(self.frame),list(self.text),len(self.rectangles)))
             if not self.keys:raise AssertionError("Unexpected keyboard request: "+str(self.out[-100:]))
             self.mem[0xff04]=self.keys.popleft()
+        elif call==(1,1):
+            if self.fail_timer:self.mem[0xff02]=1
+            else:self.mem[0xff04:0xff08]=bytes([0x78,0x56,0x34,0x12])
+        elif call==(2,9):
+            self.mem[0xff04:0xff06]=bytes([30,53])
+        elif call==(3,1):
+            self.out.extend(b"HELLO.TXT\r\n")
+        elif call in ((3,15),(3,16),(3,4)):
+            o=1 if call==(3,4) else 0
+            ptr=int.from_bytes(self.mem[0xff04+o:0xff06+o],"little")
+            n=self.mem[ptr]
+            assert 0<n<=48
+            name=bytes(self.mem[ptr+1:ptr+1+n]).decode()
+            if call==(3,15):
+                if name in ("GAMES","..","/"):self.cwd=name
+                else:self.mem[0xff02]=0x12
+            elif call==(3,16):
+                if name in self.files:
+                    self.mem[0xff04:0xff08]=len(self.files[name]).to_bytes(4,"little")
+                    self.mem[0xff08]=4
+                else:self.mem[0xff02]=0x11
+            else:
+                assert self.mem[0xff04]==7 and self.mem[0xff07]==0
+                if self.handle is not None or name not in self.files:self.mem[0xff02]=0x11
+                else:self.handle=name
+        elif call==(3,8):
+            assert self.handle is not None and self.mem[0xff04]==7
+            ptr=int.from_bytes(self.mem[0xff05:0xff07],"little")
+            n=int.from_bytes(self.mem[0xff07:0xff09],"little")
+            assert n==128 and 0x8000<=ptr<ptr+n<=0x9000
+            data=self.files[self.handle][:n]
+            if self.fail_read:self.mem[0xff02]=0x31
+            elif self.bad_count:self.mem[0xff07:0xff09]=bytes([129,0])
+            else:
+                self.mem[ptr:ptr+len(data)]=data
+                self.mem[0xff07:0xff09]=len(data).to_bytes(2,"little")
+                if not data:self.mem[0xff02]=2
+        elif call==(3,5):
+            assert self.handle is not None and self.mem[0xff04]==7
+            if self.fail_close:self.mem[0xff02]=0x31
+            else:self.handle=None
         elif call==(2,12):
             self.clears+=1
             self.frame[:]=bytes(len(self.frame))
@@ -81,8 +129,9 @@ class Bus:
         else:raise AssertionError(call)
         self.mem[0xff00]=0
 
-def run(keys, graphics_fail=False):
+def run(keys, graphics_fail=False, **config):
     bus=Bus(keys)
+    for name,value in config.items():setattr(bus,name,value)
     bus.graphics_fail=graphics_fail
     bus.mem[0x400:0x403]=bytes([0x20,0,0x80])
     bus.mem[0x20:0x2a]=bytes(range(10))
@@ -231,6 +280,75 @@ class Apps(unittest.TestCase):
         pattern=life_reference(pattern,0,0)
         self.assertEqual(b.mem[lab["board"]:lab["board"]+256],pattern)
         self.assertIn(b"TesseraGrid closed.",b.out)
+    def test_workstation_launcher(self):
+        b=run(b"hq")
+        self.assertIn(b"Neo/OS 0.2-dev",b.out)
+        for item in (b"F FILES",b"A CALCULATOR",b"N NOTES",b"X DIAGNOSTICS"):
+            self.assertIn(item,b.out)
+    def test_programmer_calculator(self):
+        cases=[("ffff+1",0),("0-1",65535),("abcd&ff",0xcd),("f0|f",255),
+               ("1234^ffff",0xedcb),("ffff*ffff",1),("12*34",0x3a8),("ABCD+1234",0xbe01)]
+        rng=random.Random(6502)
+        for _ in range(30):
+            a,b=rng.randrange(65536),rng.randrange(65536)
+            op=rng.choice(["+","-","*","&","|","^"])
+            expected={"+":a+b,"-":a-b,"*":a*b,"&":a&b,"|":a|b,"^":a^b}[op]&65535
+            cases.append((f"{a:X}{op}{b:X}",expected))
+        for expression,expected in cases:
+            with self.subTest(expression=expression):
+                b=run(("a"+expression+"\r\rq").encode())
+                self.assertIn(f"= ${expected:04X}".encode(),b.out)
+        for expression in ("12345+1","1+","1++2","Z+1","1/2","1+2X","1+2+3"):
+            b=run(("a"+expression+"\r\rq").encode())
+            self.assertIn(b"Invalid expression",b.out)
+            self.assertNotIn(b"= $",b.out)
+    def test_notes_capacity_and_relaunch(self):
+        lines=[f"NOTE{i:02d}".encode() for i in range(16)]
+        b=run(b"n"+b"".join(b"a"+line+b"\r" for line in lines)+b"aldqnlqq")
+        self.assertIn(b"Notes full",b.out)
+        self.assertIn(b"\r\n".join(lines)+b"\r\n",b.out)
+        self.assertIn(b"\r\n".join(lines[:-1])+b"\r\n",b.out)
+        b=run(b"na"+b"X"*48+b"\ra"+b"Y"*49+b"\rlqq")
+        self.assertIn(b"X"*48+b"\r\n",b.out)
+        self.assertEqual(b.out.count(b"Y"*48),1)
+    def test_files_readonly(self):
+        b=run(b"fdjGAMES\rsHELLO.TXT\rvHELLO.TXT\rvEMPTY.TXT\rvLARGE.TXT\rqq")
+        self.assertEqual(b.cwd,"GAMES")
+        self.assertIn(b"Size (hex): $0000000E  Attr: $04",b.out)
+        self.assertIn(b"Hello Neo!\r\n..",b.out)
+        self.assertIn(b"A"*128+b"\r\n",b.out)
+        self.assertNotIn(b"A"*129,b.out)
+        self.assertIsNone(b.handle)
+        self.assertEqual(b.calls.count((3,4)),3)
+        self.assertEqual(b.calls.count((3,5)),3)
+        self.assertFalse(any(g==3 and f not in (1,4,5,8,15,16) for g,f in b.calls))
+    def test_file_errors_and_cancel(self):
+        b=run(b"fvMISSING.TXT\rjBAD\rsBAD\rv\x1bqq")
+        self.assertEqual(b.calls.count((3,5)),0)
+        self.assertEqual(b.out.count(b"Service unavailable"),3)
+        for config in ({"fail_read":True},{"bad_count":True},{"fail_close":True}):
+            b=run(b"fvHELLO.TXT\rqq",**config)
+            self.assertEqual(b.calls.count((3,5)),1)
+            self.assertIn(b"Service unavailable",b.out)
+            self.assertNotIn(b"First 128 bytes",b.out)
+        b=run(b"fvHELLO.TXT\rqq",handle="EMPTY.TXT")
+        self.assertEqual(b.calls.count((3,5)),0)
+        self.assertEqual(b.handle,"EMPTY.TXT")
+        b=run(b"fv"+b"A"*49+b"\rqq")
+        self.assertNotIn((3,4),b.calls)
+    def test_diagnostics(self):
+        b=run(b"xq")
+        self.assertIn(b"Timer (hex ticks): $12345678",b.out)
+        self.assertIn(b"Console columns x rows (hex): 35x1E",b.out)
+        self.assertIn(b"Private scratch RAM: PASS",b.out)
+        b=run(b"xq",fail_timer=True)
+        self.assertIn(b"System check failed",b.out)
+    def test_memory_monitor(self):
+        b=run(b"m8000\rBFF0\r7FFF\rBFF1\rFFFF\rxyz1\r\rq")
+        first=b"8000: "+b" ".join(f"{v:02X}".encode() for v in IMAGE[:16])
+        self.assertIn(first,b.out)
+        self.assertIn(b"BFF0: "+b" ".join([b"00"]*16),b.out)
+        self.assertEqual(b.out.count(b"Address outside reserved RAM"),4)
     def test_bounds(self):
         self.assertLess(0x8000+len(IMAGE),0xfc00)
         self.assertLessEqual(len(Path("build/pilot.bin").read_bytes()),0x2000)
