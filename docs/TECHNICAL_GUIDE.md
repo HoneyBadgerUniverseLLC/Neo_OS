@@ -97,3 +97,8 @@ Original kernel/shell code is GPLv3; independently authored TesseraGrid
 source and the other applications retain their component terms as
 recorded in [apps/NOTICE.md](../apps/NOTICE.md). Do not assume common
 licensing or compatible binary ABIs across the OS family.
+
+Desktop 0.3.1: physical 0.3 launch was observed on Dec 19. Solid text
+forced black background pixels, hiding dark tile labels. The fix selects
+transparent graphics text for both label groups; a model regression checks
+all 21 glyph strings are sent with fill disabled. Physical recheck pending.

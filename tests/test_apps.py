@@ -40,6 +40,7 @@ class Bus:
         self.fill=1
         self.rectangles=[]
         self.text=[]
+        self.text_modes=[]
         self.frame=bytearray(320*240)
         self.graphics_fail=False
         self.graphics_fail_after=None
@@ -134,6 +135,7 @@ class Bus:
                 n=self.mem[p]
                 assert 0<=x<320 and x+n*6<=320 and 0<=y<=232,(x,y,n)
                 self.text.append((x,y,bytes(self.mem[p+1:p+1+n])))
+                self.text_modes.append((x,y,bytes(self.mem[p+1:p+1+n]),self.color,self.fill))
             else:raise AssertionError(call)
         else:raise AssertionError(call)
         self.mem[0xff00]=0

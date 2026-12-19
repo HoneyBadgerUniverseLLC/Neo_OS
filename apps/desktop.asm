@@ -212,8 +212,10 @@ desktop_paint:
     ldy #7
     jsr desk_rect_list
     bcs paint_error
+    ; Morpheus solid text forces zero (black) into glyph background pixels.
+    ; Transparent text preserves the light tile background and black glyphs.
     lda #8
-    ldx #1
+    ldx #0
     jsr desk_color
     bcs paint_error
     lda #<dark_labels
@@ -222,7 +224,7 @@ desktop_paint:
     jsr desk_text_list
     bcs paint_error
     lda #7
-    ldx #1
+    ldx #0
     jsr desk_color
     bcs paint_error
     lda #<light_labels
@@ -495,7 +497,7 @@ light_labels:
     .word 10,9,light_text0
     .word 236,9,light_text1
     .word 8,227,light_text2
-light_text0: .byte 14,78,101,111,47,79,83,32,48,46,51,45,100,101,118
+light_text0: .byte 16,78,101,111,47,79,83,32,48,46,51,46,49,45,100,101,118
 light_text1: .byte 11,87,79,82,75,83,84,65,84,73,79,78
 light_text2: .byte 40,65,114,114,111,119,115,47,84,97,98,32,115,101,108,101,99,116,32,32,69,110,116,101,114,32,111,112,101,110,32,32,69,115,99,32,115,104,101,108,108
 .include "console.inc"

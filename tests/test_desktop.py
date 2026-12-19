@@ -11,7 +11,7 @@ class Desktop(unittest.TestCase):
     def test_layout_and_cursor(self):
         b=desktop(b"q")
         frame, text, _=b.frames[0]
-        self.assertIn((10,9,b"Neo/OS 0.3-dev"),text)
+        self.assertIn((10,9,b"Neo/OS 0.3.1-dev"),text)
         labels_expected=(b"FILES",b"PILOT",b"TESSERAGRID",b"CALCULATOR",b"NOTES",b"MEMORY",b"DIAGNOSTICS",b"TEXT SHELL",b"EXIT TO BASIC")
         for i,label in enumerate(labels_expected):
             x=8+104*(i%3);y=34+62*(i//3)
@@ -23,6 +23,14 @@ class Desktop(unittest.TestCase):
         self.assertIn((8,227,b"Arrows/Tab select  Enter open  Esc shell"),text)
         self.assertTrue(b.cursor_visible)
         self.assertEqual(set(b.frame),{0})
+    def test_transparent_desktop_text(self):
+        b=desktop(b"q")
+        # Firmware solid text clears background pixels to black; that would
+        # turn black-on-white titles into unreadable solid black rectangles.
+        self.assertEqual(len(b.text_modes),21)
+        for x,y,label,color,fill in b.text_modes:
+            self.assertEqual(fill,0,(x,y,label))
+            self.assertEqual(color,7 if y in (9,227) else 8,(x,y,label))
     def test_navigation_and_incremental_render(self):
         b=desktop(bytes([4,19,1,23,9,1,1,13]))
         # 0 -> 1 -> 4 -> 3 -> 0 -> 1 -> 0 -> 8 -> exit
@@ -45,19 +53,19 @@ class Desktop(unittest.TestCase):
             with self.subTest(keys=keys):
                 b=desktop(keys)
                 self.assertIn(expected,b.out)
-                self.assertGreaterEqual(b.text.count((10,9,b"Neo/OS 0.3-dev")),2)
+                self.assertGreaterEqual(b.text.count((10,9,b"Neo/OS 0.3.1-dev")),2)
                 self.assertTrue(b.cursor_visible)
     def test_tessera_run_returns(self):
         b=desktop(b"tp\x00\x00pqq")
         a=labels("tessera")["generation"]
         self.assertEqual(b.mem[a],2)
         self.assertIn((209,100,b"RUNNING"),b.text)
-        self.assertGreaterEqual(b.text.count((10,9,b"Neo/OS 0.3-dev")),2)
+        self.assertGreaterEqual(b.text.count((10,9,b"Neo/OS 0.3.1-dev")),2)
     def test_shell_roundtrip_and_notes_persist(self):
         b=desktop(b"naHELLO\rq\x1bbnlqq")
         self.assertIn(b"NEO> ",b.out)
         self.assertIn(b"HELLO\r\n",b.out)
-        self.assertGreaterEqual(b.text.count((10,9,b"Neo/OS 0.3-dev")),4)
+        self.assertGreaterEqual(b.text.count((10,9,b"Neo/OS 0.3.1-dev")),4)
     def test_legacy_shortcut_and_fallback(self):
         b=desktop(b"d bq".replace(b" ",b""))
         self.assertIn((3,1),b.calls)
