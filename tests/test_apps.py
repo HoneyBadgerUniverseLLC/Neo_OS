@@ -36,6 +36,13 @@ class Bus:
         self.out=bytearray()
         self.calls=[]
         self.clears=0
+        self.color=0
+        self.rectangles=[]
+        self.text=[]
+        self.frame=bytearray(320*240)
+        self.graphics_fail=False
+        self.frames=[]
+        self.cursor_visible=True
     def __getitem__(self,a): return self.mem[a]
     def __setitem__(self,a,v):
         self.mem[a]=v
@@ -45,21 +52,45 @@ class Bus:
         self.mem[0xff02]=0
         if call==(2,6):self.out.append(self.mem[0xff04])
         elif call==(2,1):
+            self.frames.append((bytes(self.frame),list(self.text),len(self.rectangles)))
             if not self.keys:raise AssertionError("Unexpected keyboard request: "+str(self.out[-100:]))
             self.mem[0xff04]=self.keys.popleft()
-        elif call==(2,12):self.clears+=1
+        elif call==(2,12):
+            self.clears+=1
+            self.frame[:]=bytes(len(self.frame))
+            self.cursor_visible=True
+        elif call==(2,19):self.cursor_visible=bool(self.mem[0xff04])
+        elif call[0]==5:
+            if self.graphics_fail:
+                self.mem[0xff02]=1
+            elif call==(5,1):
+                assert self.mem[0xff04]==0 and self.mem[0xff06:0xff09]==bytes([1,1,0])
+                self.color=self.mem[0xff05]
+            elif call==(5,3):
+                x,y,x2,y2=[int.from_bytes(self.mem[i:i+2],"little") for i in range(0xff04,0xff0c,2)]
+                assert 0<=x<=x2<320 and 0<=y<=y2<240,(x,y,x2,y2)
+                self.rectangles.append((x,y,x2,y2,self.color))
+                for yy in range(y,y2+1):
+                    self.frame[yy*320+x:yy*320+x2+1]=bytes([self.color])*(x2-x+1)
+            elif call==(5,6):
+                x,y,p=[int.from_bytes(self.mem[i:i+2],"little") for i in range(0xff04,0xff0a,2)]
+                n=self.mem[p]
+                assert 0<=x<320 and x+n*6<=320 and 0<=y<=232,(x,y,n)
+                self.text.append((x,y,bytes(self.mem[p+1:p+1+n])))
+            else:raise AssertionError(call)
         else:raise AssertionError(call)
         self.mem[0xff00]=0
 
-def run(keys):
+def run(keys, graphics_fail=False):
     bus=Bus(keys)
+    bus.graphics_fail=graphics_fail
     bus.mem[0x400:0x403]=bytes([0x20,0,0x80])
     bus.mem[0x20:0x2a]=bytes(range(10))
     bus.mem[0xfffa:]=bytes([1,2,3,4,5,6])
     cpu=MPU(memory=bus,pc=0x400)
     cpu.a,cpu.x,cpu.y,cpu.p=0x12,0x34,0x56,0x38
     initial=(cpu.a,cpu.x,cpu.y,cpu.p,cpu.sp)
-    for i in range(3000000):
+    for i in range(9000000):
         cpu.step()
         if cpu.pc==0x403:break
     else:raise AssertionError("Execution limit: "+str(bus.out[-100:]))
@@ -100,7 +131,7 @@ class Apps(unittest.TestCase):
                 for answer in answers:actual=actual.replace("? "+answer+"\r\n","",1)
                 self.assertEqual([line for line in actual.splitlines() if line and line!="[END]"],expected,out)
     def test_tessera(self):
-        b=run(b"tnnnnq q".replace(b" ",b""))
+        b=run(b"tvnnnnq q".replace(b" ",b""))
         self.assertIn(b"G(hex) 0004 P(hex) 0005",b.out)
         self.assertIn(b"TesseraGrid closed.",b.out)
         self.assertGreaterEqual(b.clears,5)
@@ -138,13 +169,42 @@ class Apps(unittest.TestCase):
         addr=labels("tessera")["board"]
         self.assertEqual(a.mem[addr:addr+256],b.mem[addr:addr+256])
         self.assertTrue(0<sum(a.mem[addr:addr+256])<256)
-        c=run(b"tnnqtqq")
+        c=run(b"tvnnqtvqq")
         self.assertIn(b"G(hex) 0000 P(hex) 0005",c.out)
         self.assertEqual(c.out.count(b"TesseraGrid closed."),2)
     def test_both_and_return(self):
         b=run(b"pT:HELLO\r/RUN\r/QUIT\rtq q".replace(b" ",b""))
         self.assertIn(b"HELLO\r\n",b.out)
         self.assertIn(b"TesseraGrid closed.",b.out)
+    def test_graphics_native_frames(self):
+        b=run(b"tnnnnq q".replace(b" ",b""))
+        # Initial shell request precedes first application frame; next five are glider generations.
+        frames=b.frames[1:6]
+        self.assertEqual(len(frames),5)
+        pattern=bytearray(256)
+        for i in [1,18,32,33,34]:pattern[i]=1
+        for g,(frame,labels,count) in enumerate(frames):
+            for i,alive in enumerate(pattern):
+                x=8+12*(i%16);y=32+12*(i//16)
+                self.assertEqual(frame[y*320+x],([11,3] if i==0 else [4,2])[alive])
+                self.assertEqual(frame[(y+9)*320+x+9],([11,3] if i==0 else [4,2])[alive])
+            self.assertIn((209,53,f"GEN {g:04X}".encode()),labels)
+            self.assertIn((209,65,b"POP 0005"),labels)
+            if g:
+                self.assertLess(count-frames[g-1][2],20)
+            pattern=life_reference(pattern,0,0)
+        self.assertTrue(b.cursor_visible)
+        self.assertEqual(set(b.frame),{0})
+    def test_graphics_controls_fallback_and_relaunch(self):
+        b=run(b"t dhtv vq tq q".replace(b" ",b""))
+        self.assertIn((209,77,b"HIGHLIFE"),b.text)
+        self.assertIn((209,91,b"WRAPPED"),b.text)
+        self.assertIn(b"TesseraGrid closed.",b.out)
+        self.assertEqual(b.out.count(b"TesseraGrid closed."),2)
+        self.assertIn(b"G(hex)",b.out)
+        f=run(b"tqq",graphics_fail=True)
+        self.assertIn(b"G(hex) 0000 P(hex) 0005",f.out)
+        self.assertIn(b"TesseraGrid closed.",f.out)
     def test_bounds(self):
         self.assertLess(0x8000+len(IMAGE),0xfc00)
         self.assertLessEqual(len(Path("build/pilot.bin").read_bytes()),0x2000)

@@ -1,6 +1,6 @@
 ; SPDX-License-Identifier: MIT
 ; Copyright (c) 2026 Honey Badger Universe LLC
-; Native 16x16 TesseraGrid console adapter. GPLv3 mailbox adapter is separate.
+; Native 16x16 TesseraGrid graphical and console frontend. GPLv3 mailbox adapter is separate.
 * = $b000
 .enc "none"
 app_start:
@@ -12,7 +12,15 @@ app_start:
     lda #165
     sta seed
     jsr glider
+    stz text_mode
+    stz gfx_ready
 draw:
+    lda text_mode
+    bne draw_console
+    jsr gfx_draw
+    bcc input_key
+    inc text_mode
+draw_console:
     jsr neo_clear
     lda #<title
     ldx #>title
@@ -70,6 +78,7 @@ emit:
     lda #<help
     ldx #>help
     jsr puts
+input_key:
     jsr neo_get
     cmp #27
     beq quit
@@ -80,6 +89,8 @@ emit:
     ora #$20
     cmp #$71
     beq quit
+    cmp #$76
+    beq change_view
     cmp #$6e
     beq advance
     cmp #$67
@@ -102,10 +113,17 @@ emit:
     beq right
     bra draw
 quit:
+    jsr neo_clear
     lda #<closed
     ldx #>closed
     jsr puts
     rts
+change_view:
+    lda text_mode
+    eor #1
+    sta text_mode
+    stz gfx_ready
+    jmp draw
 toggle:
     ldx cursor
     lda board,x
@@ -362,7 +380,7 @@ pop_label: .byte 32,80,40,104,101,120,41,32
 rule_label: .byte 32,82,117,108,101,47,87,114,97,112,32
     .byte 0
 help: .byte 87,65,83,68,32,109,111,118,101,32,83,80,65,67,69,32,101,100,105,116,32,78,32,115,116,101,112,32,71,32,103,108,105,100,101,114,32,67,32,99,108,101,97,114,32,82,32,114,97,110,100,111,109,32,72,32,114,117,108,101,32,84,32,119,114,97,112,32,81,32,113,117,105,116
-    .byte 13,10,0
+    .byte 32,86,32,118,105,101,119,13,10,0
 closed: .byte 84,101,115,115,101,114,97,71,114,105,100,32,99,108,111,115,101,100,46
     .byte 13,10,0
 dx: .byte 255,0,1,255,1,255,0,1
@@ -381,4 +399,5 @@ nx: .byte 0
 neighbors: .byte 0
 board: .fill 256,0
 nextboard: .fill 256,0
+.include "graphics.inc"
 .include "console.inc"

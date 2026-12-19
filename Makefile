@@ -14,7 +14,7 @@ build/session-apps.bin: kernel/session.asm
 build/pilot.bin: apps/pilot.asm apps/console.inc
 	mkdir -p build
 	$(ASM) -c -a -B -b -o $@ -l build/pilot.labels $<
-build/tessera.bin: apps/tessera.asm apps/console.inc
+build/tessera.bin: apps/tessera.asm apps/console.inc apps/graphics.inc
 	mkdir -p build
 	$(ASM) -c -a -B -b -o $@ -l build/tessera.labels $<
 build/NEOAPPS.BIN: build/session-apps.bin build/pilot.bin build/tessera.bin tools/bundle.py

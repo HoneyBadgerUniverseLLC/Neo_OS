@@ -3,8 +3,7 @@
 Neo/OS is an early native W65C02 environment for the Olimex Neo6502pc.
 The interesting part is exploring a different OS and programming tools
 on a 6502 while leaving the original BASIC/firmware intact. It is not
-an installer or a replacement RP2040 firmware. Host-model tests have
-passed; physical compatibility remains open.
+an installer or a replacement RP2040 firmware. Host-model tests have passed. The owner confirmed the original RAM shell and console TesseraGrid running on the Neo6502pc on 2026-12-19; the graphical candidate still requires physical qualification.
 
 ## Start on a computer, not with flashing
 
@@ -54,7 +53,7 @@ suited to small teaching programs, not desktop application compatibility.
 In TesseraGrid, WASD moves the cursor, Space toggles a cell, G loads a
 glider, N advances one generation, H cycles Life/HighLife/Seeds, T
 toggles boundary behavior, and Q exits. Generation and population
-are hexadecimal. The 16x16 grid is console-based: try a glider, step it
+are hexadecimal. Press V to switch between graphical and console views. The 16x16 grid defaults to native graphics: try a glider, step it
 several times and compare wrapped and fixed edges. All state is in RAM;
 nothing is saved when you go back to BASIC or power off.
 
@@ -62,7 +61,7 @@ nothing is saved when you go back to BASIC or power off.
 
 Investigating 6502 assembly, how a mailbox separates CPU and peripheral
 services, and experimenting with a small language and cellular automata.
-Native graphics, general-purpose file editing, standalone RP2040
+General-purpose file editing, standalone RP2040
 firmware and production installation are not available.
 
 If the payload will not load, check that BASIC reserved the RAM region,
