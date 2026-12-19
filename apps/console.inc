@@ -29,17 +29,20 @@ neo_put_done:
     rts
 ; A=byte or Escape on transport failure; preserve X/Y.
 neo_get:
+    jsr neo_poll
+    beq neo_get
+    rts
+; A=0 when no key is ready; Escape on transport failure.
+neo_poll:
     phx
     phy
     cld
-neo_get_loop:
     lda neo_fault
     bne neo_get_fail
     ldx #1
     jsr neo_call
     bcs neo_get_fail
     lda neo_p0
-    beq neo_get_loop
     bra neo_get_done
 neo_get_fail:
     lda #1
@@ -48,6 +51,7 @@ neo_get_fail:
 neo_get_done:
     ply
     plx
+    cmp #0
     rts
 neo_clear:
     php

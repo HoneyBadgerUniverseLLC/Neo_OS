@@ -9,6 +9,7 @@ app_start:
     stz rule
     stz wrap
     stz cursor
+    stz running
     lda #165
     sta seed
     jsr glider
@@ -48,6 +49,16 @@ draw_console:
     clc
     adc #$30
     jsr putc
+    lda running
+    beq console_paused
+    lda #<run_text
+    ldx #>run_text
+    bra console_run_state
+console_paused:
+    lda #<pause_text
+    ldx #>pause_text
+console_run_state:
+    jsr puts
     jsr newline
     ldy #0
 render:
@@ -79,7 +90,20 @@ emit:
     ldx #>help
     jsr puts
 input_key:
+    lda running
+    beq input_wait
+    jsr neo_poll
+    beq advance
+    bra dispatch
+input_wait:
     jsr neo_get
+dispatch:
+    cmp #$50
+    beq run_toggle
+    cmp #$70
+    beq run_toggle
+    ; Any other key stops automatic evolution before acting.
+    stz running
     cmp #27
     beq quit
     cmp #3
@@ -129,6 +153,11 @@ toggle:
     lda board,x
     eor #1
     sta board,x
+    jmp draw
+run_toggle:
+    lda running
+    eor #1
+    sta running
     jmp draw
 advance:
     jsr step
@@ -380,7 +409,10 @@ pop_label: .byte 32,80,40,104,101,120,41,32
 rule_label: .byte 32,82,117,108,101,47,87,114,97,112,32
     .byte 0
 help: .byte 87,65,83,68,32,109,111,118,101,32,83,80,65,67,69,32,101,100,105,116,32,78,32,115,116,101,112,32,71,32,103,108,105,100,101,114,32,67,32,99,108,101,97,114,32,82,32,114,97,110,100,111,109,32,72,32,114,117,108,101,32,84,32,119,114,97,112,32,81,32,113,117,105,116
-    .byte 32,86,32,118,105,101,119,13,10,0
+    .byte 32,86,32,118,105,101,119,32,80,32,114,117,110,47,112,97,117,115,101,13,10,0
+run_text: .byte 32,82,85,78,78,73,78,71,0
+pause_text: .byte 32,80,65,85,83,69,68,0
+running: .byte 0
 closed: .byte 84,101,115,115,101,114,97,71,114,105,100,32,99,108,111,115,101,100,46
     .byte 13,10,0
 dx: .byte 255,0,1,255,1,255,0,1

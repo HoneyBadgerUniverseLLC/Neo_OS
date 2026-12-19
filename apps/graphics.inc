@@ -109,6 +109,14 @@ gfx_fixed:
     ldx #96
 gfx_boundary_label:
     jsr gfx_label
+    lda running
+    beq gfx_paused
+    ldx #114
+    bra gfx_run_state
+gfx_paused:
+    ldx #120
+gfx_run_state:
+    jsr gfx_label
     ; state 0/1=dead/live, 2/3=selected dead/live
     ldy #0
 gfx_cells:
@@ -279,7 +287,7 @@ gfx_boxes:
     .word 0,0,319,239
     .word 4,28,201,225
     .word 205,28,315,225
-    .word 209,52,313,105
+    .word 209,52,313,110
 gfx_labels:
     .word 8,8,gfx_title
     .word 209,35,gfx_status
@@ -300,6 +308,8 @@ gfx_labels:
     .word 209,91,gfx_fixed_text
     .word 209,91,gfx_wrap_text
     .word 8,230,gfx_legend
+    .word 209,100,gfx_running
+    .word 209,100,gfx_paused_text
 gfx_title: .byte 25
     .byte 84,69,83,83,69,82,65,71,82,73,68,32,32,47,32,32,78,69,79,54,53,48,50,80,67
 gfx_status: .byte 12
@@ -310,8 +320,8 @@ gfx_move: .byte 9
     .byte 87,65,83,68,32,77,79,86,69
 gfx_edit: .byte 10
     .byte 83,80,65,67,69,32,69,68,73,84
-gfx_step: .byte 6
-    .byte 78,32,83,84,69,80
+gfx_step: .byte 12
+    .byte 78,32,83,84,69,80,32,80,32,82,85,78
 gfx_seed: .byte 8
     .byte 71,32,71,76,73,68,69,82
 gfx_random: .byte 16
@@ -338,6 +348,10 @@ gfx_wrap_text: .byte 7
     .byte 87,82,65,80,80,69,68
 gfx_legend: .byte 45
     .byte 71,82,69,69,78,32,76,73,86,69,32,32,32,66,76,85,69,32,68,69,65,68,32,32,32,79,82,65,78,71,69,47,89,69,76,76,79,87,32,67,85,82,83,79,82
+gfx_running: .byte 7
+    .byte 82,85,78,78,73,78,71
+gfx_paused_text: .byte 6
+    .byte 80,65,85,83,69,68
 gfx_digits: .byte 48,49,50,51,52,53,54,55,56,57,65,66,67,68,69,70
 gfx_rect: .fill 8,0
 gfx_cache: .fill 256,0

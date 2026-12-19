@@ -205,6 +205,32 @@ class Apps(unittest.TestCase):
         f=run(b"tqq",graphics_fail=True)
         self.assertIn(b"G(hex) 0000 P(hex) 0005",f.out)
         self.assertIn(b"TesseraGrid closed.",f.out)
+    def test_run_pause_and_step(self):
+        b=run(b"tp\x00\x00\x00P\x00nqq")
+        lab=labels("tessera")
+        self.assertEqual(b.mem[lab["running"]],0)
+        self.assertEqual(b.mem[lab["generation"]],4)
+        pattern=bytearray(256)
+        for i in [1,18,32,33,34]:pattern[i]=1
+        for _ in range(4):pattern=life_reference(pattern,0,0)
+        self.assertEqual(b.mem[lab["board"]:lab["board"]+256],pattern)
+        self.assertIn((209,100,b"RUNNING"),b.text)
+        self.assertIn((209,100,b"PAUSED"),b.text)
+        self.assertIn((209,149,b"N STEP P RUN"),b.text)
+    def test_run_text_edit_and_exit(self):
+        b=run(b"tvp\x00\x00 P\x00q q".replace(b"q q",b"qq"))
+        lab=labels("tessera")
+        self.assertEqual(b.mem[lab["running"]],0)
+        self.assertEqual(b.mem[lab["generation"]],3)
+        self.assertIn(b"RUNNING",b.out)
+        self.assertIn(b"PAUSED",b.out)
+        pattern=bytearray(256)
+        for i in [1,18,32,33,34]:pattern[i]=1
+        for _ in range(2):pattern=life_reference(pattern,0,0)
+        pattern[0]^=1
+        pattern=life_reference(pattern,0,0)
+        self.assertEqual(b.mem[lab["board"]:lab["board"]+256],pattern)
+        self.assertIn(b"TesseraGrid closed.",b.out)
     def test_bounds(self):
         self.assertLess(0x8000+len(IMAGE),0xfc00)
         self.assertLessEqual(len(Path("build/pilot.bin").read_bytes()),0x2000)

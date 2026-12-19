@@ -15,14 +15,14 @@ strings, comparisons, subroutines, random numbers and bounded runs.
 Use /RUN, /LIST, /NEW, /DROP, /QUIT.
 
 TesseraGrid provides a 16x16 grid, Life/HighLife/Seeds (H cycles rules),
-WASD navigation, Space editing, N step, G glider, C clear, R deterministic
+WASD navigation, Space editing, N step, P Run/Pause, G glider, C clear, R deterministic
 random fill, T boundary toggle and Q exit. Generation and population
-are displayed in hexadecimal. The graphical frontend uses native Morpheus rectangles and pixel-positioned text on its 320x240 display, with a large 16x16 grid, highlighted cursor, status and control panel. Press V to switch to the console view and back. Only changed cells are redrawn after initial rendering. The application falls back to the console view if a graphics API reports failure. Generation and population remain hexadecimal.
+are displayed in hexadecimal. The graphical frontend uses native Morpheus rectangles and pixel-positioned text on its 320x240 display, with a large 16x16 grid, highlighted cursor, status and control panel. Press V to switch to the console view and back. Only changed cells are redrawn after initial rendering. The application falls back to the console view if a graphics API reports failure. Generation and population remain hexadecimal. P switches between automatic evolution and pause; any other key pauses before acting. Automatic evolution runs at native speed, checking for input between generations.
 
 Qualification (2026-12-13): 17 PILOT cases, 30 cell-by-cell comparisons
 across rules and boundary modes, glider evolution, repeat launch,
 deterministic seed, bounds, register/stack/zero-page preservation and
 existing boot/session checks pass on the py65 mailbox model.
 
-On 2026-12-19 the owner observed the original console build launch and evolve on physical Neo6502pc hardware running Morpheus 1.0.0, after intermittent boot and USB issues. The graphical candidate is instruction/mailbox-model tested; actual LCD rendering and hardware endurance are pending. Combined distribution licensing review remains open. Do not flash the bundle.
+On 2026-12-19 the owner observed the original console build launch and evolve on physical Neo6502pc hardware running Morpheus 1.0.0, after intermittent boot and USB issues. The graphical candidate is instruction/mailbox-model tested; the owner supplied video of the native LCD rendering. Run/Pause and hardware endurance are still pending physical testing. Combined distribution licensing review remains open. Do not flash the bundle.
 See apps/NOTICE.md for per-component licenses.
