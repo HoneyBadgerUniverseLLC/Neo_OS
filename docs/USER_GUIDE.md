@@ -57,6 +57,25 @@ are hexadecimal. Press V to switch between graphical and console views. The 16x1
 several times and compare wrapped and fixed edges. All state is in RAM;
 nothing is saved when you go back to BASIC or power off.
 
+## Graphical desktop (0.3 development candidate)
+
+Use the same three BASIC commands with NEODESK.BIN:
+
+    clear $8000
+    load "NEODESK.BIN",$8000
+    sys $8000
+
+The desktop starts automatically with nine tiles. Use arrow keys or Tab
+to move the blue selection border and Enter to open. Letter shortcuts
+(F, P, T, A, N, M, X) launch the corresponding tools immediately. X
+waits for a key after diagnostics. Quit an application to return to
+the desktop. Esc or L opens the text shell; B returns to the desktop.
+H, D, I and C from the desktop switch to the text shell to keep their
+output visible. Q or the Exit to BASIC tile returns to BASIC; no OS
+firmware is changed. Graphics errors fall back to the text shell.
+Individual workstation tools remain text-based, except for TesseraGrid.
+Mouse/touch, windows and multitasking are not implemented.
+
 ## Workstation utilities (0.2 development candidate)
 
 The extended build shows its launcher at startup. Press a single letter:

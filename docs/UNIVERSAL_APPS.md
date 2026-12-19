@@ -1,6 +1,6 @@
 # Neo/OS universal applications
 
-The experimental RAM workstation now has two bundled native 65C02 apps plus shell utilities (see the user guide).
+The experimental RAM workstation now has two bundled native 65C02 apps plus shell utilities (see the user guide). NEODESK.BIN adds a 0.3 graphical launcher; NEOAPPS.BIN retains the 0.2 text-first workstation.
 P launches HB PILOT; T launches TesseraGrid. Each returns to NEO> on
 exit; Q or Escape at NEO> returns to the BASIC caller.
 

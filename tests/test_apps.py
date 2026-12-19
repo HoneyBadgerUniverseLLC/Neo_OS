@@ -37,10 +37,13 @@ class Bus:
         self.calls=[]
         self.clears=0
         self.color=0
+        self.fill=1
         self.rectangles=[]
         self.text=[]
         self.frame=bytearray(320*240)
         self.graphics_fail=False
+        self.graphics_fail_after=None
+        self.graphics_calls=0
         self.frames=[]
         self.cursor_visible=True
         self.files={"HELLO.TXT":b"Hello Neo!\r\n\x00\xff", "EMPTY.TXT":b"", "LARGE.TXT":b"A"*256}
@@ -109,17 +112,23 @@ class Bus:
             self.cursor_visible=True
         elif call==(2,19):self.cursor_visible=bool(self.mem[0xff04])
         elif call[0]==5:
-            if self.graphics_fail:
+            self.graphics_calls+=1
+            if self.graphics_fail or (self.graphics_fail_after is not None and self.graphics_calls>self.graphics_fail_after):
                 self.mem[0xff02]=1
             elif call==(5,1):
-                assert self.mem[0xff04]==0 and self.mem[0xff06:0xff09]==bytes([1,1,0])
+                assert self.mem[0xff04]==0 and self.mem[0xff06] in (0,1) and self.mem[0xff07:0xff09]==bytes([1,0])
+                self.fill=self.mem[0xff06]
                 self.color=self.mem[0xff05]
             elif call==(5,3):
                 x,y,x2,y2=[int.from_bytes(self.mem[i:i+2],"little") for i in range(0xff04,0xff0c,2)]
                 assert 0<=x<=x2<320 and 0<=y<=y2<240,(x,y,x2,y2)
                 self.rectangles.append((x,y,x2,y2,self.color))
                 for yy in range(y,y2+1):
-                    self.frame[yy*320+x:yy*320+x2+1]=bytes([self.color])*(x2-x+1)
+                    if self.fill or yy in (y,y2):
+                        self.frame[yy*320+x:yy*320+x2+1]=bytes([self.color])*(x2-x+1)
+                    else:
+                        self.frame[yy*320+x]=self.color
+                        self.frame[yy*320+x2]=self.color
             elif call==(5,6):
                 x,y,p=[int.from_bytes(self.mem[i:i+2],"little") for i in range(0xff04,0xff0a,2)]
                 n=self.mem[p]
@@ -129,8 +138,9 @@ class Bus:
         else:raise AssertionError(call)
         self.mem[0xff00]=0
 
-def run(keys, graphics_fail=False, **config):
+def run(keys, graphics_fail=False, image=None, **config):
     bus=Bus(keys)
+    if image is not None:bus.mem[0x8000:0x8000+len(image)]=image
     for name,value in config.items():setattr(bus,name,value)
     bus.graphics_fail=graphics_fail
     bus.mem[0x400:0x403]=bytes([0x20,0,0x80])

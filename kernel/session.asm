@@ -15,6 +15,10 @@ entry:
 .if WITH_APPS
     stz note_count
 .endif
+.if WITH_DESKTOP
+    lda #1
+    sta desktop_mode
+.endif
     ldy #0
 welcome:
     lda banner,y
@@ -34,6 +38,39 @@ show_start:
     jmp failed
 .endif
 prompt:
+.if WITH_DESKTOP
+    lda desktop_mode
+    beq text_prompt
+    jsr $c000
+    bcs desktop_fallback
+    cmp #$4c
+    beq desktop_text
+    cmp #$48
+    beq desktop_legacy
+    cmp #$44
+    beq desktop_legacy
+    cmp #$49
+    beq desktop_legacy
+    cmp #$43
+    beq desktop_legacy
+    jmp dispatch
+desktop_legacy:
+    stz desktop_mode
+    jmp dispatch
+desktop_fallback:
+    stz desktop_mode
+    lda #<desktop_error
+    ldx #>desktop_error
+    jsr puts
+    bcs failed
+desktop_text:
+    stz desktop_mode
+    lda #<help_text
+    ldx #>help_text
+    jsr puts
+    bcs failed
+text_prompt:
+.endif
     ldy #0
     lda #<prompt_text
     ldx #>prompt_text
@@ -59,6 +96,14 @@ not_escape:
     bcs dispatch
     and #$df
 dispatch:
+.if WITH_DESKTOP
+    cmp #$42
+    bne not_desktop
+    lda #1
+    sta desktop_mode
+    jmp prompt
+not_desktop:
+.endif
     cmp #$51
     bne not_quit
     jmp leave
@@ -280,7 +325,9 @@ wait_end:
     rts
 
 banner:
-.if WITH_APPS
+.if WITH_DESKTOP
+    .byte 78,101,111,47,79,83,32,48,46,51,45,100,101,118
+.elsif WITH_APPS
     .byte 78,101,111,47,79,83,32,48,46,50,45,100,101,118
 .else
     .byte 78,101,111,47,79,83,32,48,46,49,45,100,101,118
@@ -292,6 +339,9 @@ help_text: .byte 72,32,72,69,76,80,32,32,67,32,67,76,83,32,32,68,32,68,73,82,32,
 .if WITH_APPS
     .byte 13, 10, 80, 32, 80, 73, 76, 79, 84, 32, 32, 84, 32, 84, 69, 83, 83, 69, 82, 65, 71, 82, 73, 68, 32, 32, 70, 32, 70, 73, 76, 69, 83, 13, 10, 65, 32, 67, 65, 76, 67, 85, 76, 65, 84, 79, 82, 32, 32, 78, 32, 78, 79, 84, 69, 83, 32, 32, 88, 32, 68, 73, 65, 71, 78, 79, 83, 84, 73, 67, 83, 13, 10, 77, 32, 77, 69, 77, 79, 82, 89
 .endif
+    .if WITH_DESKTOP
+    .byte 32,32,66,32,68,69,83,75,84,79,80
+    .endif
     .byte 13,10,0
 info_text: .byte 70,87,32,40,72,69,88,41,58,32
     .byte 0
@@ -299,6 +349,10 @@ error_text: .byte 83,101,114,118,105,99,101,32,117,110,97,118,97,105,108,97,98,1
     .byte 13,10,0
 version: .byte 0,0,0
 status: .byte 0
+.if WITH_DESKTOP
+desktop_mode: .byte 0
+desktop_error: .byte 71,114,97,112,104,105,99,115,32,117,110,97,118,97,105,108,97,98,108,101,59,32,116,101,120,116,32,115,104,101,108,108,46,13,10,0
+.endif
 .if WITH_APPS
 .include "workstation.inc"
 .endif

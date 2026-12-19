@@ -8,7 +8,7 @@ An experimental native operating system for the Olimex Neo6502pc, targeting the 
 
 Not an installable firmware release.
 
-[Neo/OS 0.2 workstation](docs/USER_GUIDE.md) — native launcher, read-only USB file tools, hexadecimal calculator, RAM notes, memory monitor, system diagnostics, HB PILOT and graphical TesseraGrid. The latest development candidate is emulator-tested; the earlier graphical build was observed on hardware.
+[Neo/OS 0.3 desktop and 0.2 workstation](docs/USER_GUIDE.md) — native launcher, read-only USB file tools, hexadecimal calculator, RAM notes, memory monitor, system diagnostics, HB PILOT and graphical TesseraGrid. The 0.3 native graphical launcher adds nine icons and keyboard navigation. The owner confirmed 0.2 working on hardware; the 0.3 desktop is model-tested only.
 
 ## License
 

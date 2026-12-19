@@ -59,7 +59,21 @@ Diagnostics use system timer (1,1) and screen size (2,9); the scratch RAM
 test touches only 32 dedicated bytes. Memory monitor reads only
 16-byte blocks contained in $8000-$BFFF, reserved by BASIC CLEAR $8000.
 The shell uses 3,752 bytes of its 4,096-byte slot, including buffers.
-The full bundle is 15,213 bytes ($8000-$BB6C inclusive).
+The 0.2 full bundle is 15,213 bytes ($8000-$BB6C inclusive).
+NEODESK.BIN is a separate 0.3 desktop payload, 18,330 bytes
+($8000-$C799). The extended desktop shell is 3,942 bytes; the desktop
+module is linked at $C000 (1,946 bytes). PILOT and TesseraGrid still
+occupy their original slots; the bundle tool bounds them explicitly.
+The desktop uses Morpheus group 5 color, rectangle and text services and
+group 2 input/clear/cursor services. Each navigation action redraws only
+the old and new selection borders, and app teardown redraws the desktop.
+The module returns a single ASCII command to the resident shell;
+no application slots or zero page are used by the launcher. On a graphics
+error it clears the screen and returns carry set to the shell. All app
+state, text fallback and register/stack preservation remain model-tested.
+Arrow codes and palette were checked against the upstream v1.0.0
+firmware and documented console codes. Physical LCD and keyboard testing
+are pending.
 Applications preserve caller registers, stack and zero page according
 to the documented contract. PILOT's portable 24-line dialect includes
 arithmetic, short strings, subroutines and bounded runs; TesseraGrid

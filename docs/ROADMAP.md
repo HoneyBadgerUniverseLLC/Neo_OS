@@ -19,7 +19,10 @@ remain next milestones. Test with disposable images and synthetic data.
 
 ## 0.3 — Interactive environment
 
-LCD graphics, touch and mouse input, sound, gamepad support, and a lightweight window or menu system, subject to measured hardware limits.
+Native LCD graphics and a keyboard-driven nine-tile desktop launcher
+are now implemented in the 0.3 RAM candidate with text fallback.
+Physical desktop verification, persistent editing, mouse and touch input,
+sound, gamepad support and a window system remain future milestones.
 
 ## 0.4 — Application development
 
